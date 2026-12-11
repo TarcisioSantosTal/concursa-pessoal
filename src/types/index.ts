@@ -1,5 +1,6 @@
 export type TabId =
   | "hoje"
+  | "aula"
   | "edital"
   | "resumos"
   | "flashcards"
@@ -7,6 +8,44 @@ export type TabId =
   | "tutor"
   | "desempenho"
   | "configuracoes";
+
+export type TutorMode = "didatico" | "socratico" | "banca_oral" | "mnemonico";
+
+export interface InteractiveLessonMnemonic {
+  acronym: string;
+  title: string;
+  letters: Array<{ letter: string; meaning: string }>;
+}
+
+export interface InteractiveLessonQuiz {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface InteractiveLessonCloze {
+  prompt: string;
+  sentenceBefore: string;
+  sentenceAfter: string;
+  answer: string;
+  wordBank: string[];
+  explanation: string;
+}
+
+export interface InteractiveLesson {
+  id: string;
+  discipline: string;
+  topic: string;
+  bancaTip: string;
+  durationMinutes: number;
+  summaryBlocks: Array<{ heading: string; body: string }>;
+  mnemonic?: InteractiveLessonMnemonic;
+  traps: Array<{ myth: string; truth: string }>;
+  quiz: InteractiveLessonQuiz[];
+  cloze: InteractiveLessonCloze;
+  source: "preset" | "ai";
+}
 
 export type AIProvider = "gemini" | "groq" | "openrouter";
 
@@ -174,4 +213,8 @@ export interface AppState {
   tutorMessages: TutorMessage[];
   pomodoro: PomodoroConfig;
   aiConfig: AIConfig;
+  xp: number;
+  completedLessonIds: string[];
+  customLessons: InteractiveLesson[];
+  dailyChallengeDoneDate?: string;
 }

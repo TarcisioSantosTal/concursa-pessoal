@@ -74,6 +74,10 @@ export function createDefaultState(): AppState {
         model: "meta-llama/llama-3.3-70b-instruct:free",
       },
     },
+    xp: 0,
+    completedLessonIds: [],
+    customLessons: [],
+    dailyChallengeDoneDate: undefined,
   };
 }
 
@@ -125,6 +129,14 @@ export function loadAppState(): AppState {
         Array.isArray(parsed.tutorMessages) && parsed.tutorMessages.length > 0
           ? parsed.tutorMessages
           : defaults.tutorMessages,
+      xp: typeof parsed.xp === "number" ? parsed.xp : 0,
+      completedLessonIds: Array.isArray(parsed.completedLessonIds)
+        ? parsed.completedLessonIds
+        : [],
+      customLessons: Array.isArray(parsed.customLessons)
+        ? parsed.customLessons
+        : [],
+      dailyChallengeDoneDate: parsed.dailyChallengeDoneDate,
     };
 
     if (!merged.editais.some((e) => e.id === merged.activeEditalId)) {

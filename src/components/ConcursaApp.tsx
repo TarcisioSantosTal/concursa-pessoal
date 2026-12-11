@@ -14,6 +14,8 @@ import {
   Menu,
   X,
   HardDrive,
+  Sparkles,
+  Trophy,
 } from "lucide-react";
 import type {
   AppState,
@@ -27,7 +29,9 @@ import {
 } from "@/lib/storage";
 import { getTodayISO, isDueToday } from "@/lib/sm2";
 import { getActiveProviderLabel, hasAnyConfiguredProvider } from "@/lib/ai-providers";
+import { getLevelInfo } from "@/data/lessons";
 import { TodayPomodoroView } from "@/components/TodayPomodoroView";
+import { AulaInterativaView } from "@/components/AulaInterativaView";
 import { EditalView } from "@/components/EditalView";
 import { ResumosView } from "@/components/ResumosView";
 import { FlashcardsView } from "@/components/FlashcardsView";
@@ -42,6 +46,7 @@ const NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: "hoje", label: "Hoje + Pomodoro", icon: Timer },
+  { id: "aula", label: "Aulas Interativas", icon: Sparkles },
   { id: "edital", label: "Edital Verticalizado", icon: ListChecks },
   { id: "resumos", label: "Resumos", icon: BookOpen },
   { id: "flashcards", label: "Flashcards SM-2", icon: Layers },
@@ -56,6 +61,19 @@ export function ConcursaApp() {
   const [hydrated, setHydrated] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("hoje");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [xpToast, setXpToast] = useState<string | null>(null);
+  const [lessonPrefill, setLessonPrefill] = useState<{
+    discipline: string;
+    topic: string;
+  } | null>(null);
+  const [tutorPrefill, setTutorPrefill] = useState<string | null>(null);
+
+  function awardXP(amount: number, reason: string) {
+    if (amount <= 0) return;
+    setState((prev) => ({ ...prev, xp: (prev.xp || 0) + amount }));
+    setXpToast(`+${amount} XP • ${reason}`);
+    setTimeout(() => setXpToast(null), 3200);
+  }
 
   useEffect(() => {
     setState(loadAppState());
@@ -80,6 +98,7 @@ export function ConcursaApp() {
   }, [state.flashcards]);
 
   const aiReady = hasAnyConfiguredProvider(state.aiConfig);
+  const levelInfo = getLevelInfo(state.xp);
 
   function selectTab(tab: TabId) {
     setActiveTab(tab);
@@ -142,6 +161,24 @@ export function ConcursaApp() {
 
         {/* Footer Status */}
         <div className="space-y-2 border-t border-slate-800 p-4 text-xs">
+          <div className="rounded-xl bg-slate-800/80 p-3">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-purple-300">
+              <span className="flex items-center gap-1">
+                <Trophy className="h-3 w-3" />
+                Nível {levelInfo.level}
+              </span>
+              <span className="font-mono">{levelInfo.currentXp} XP</span>
+            </div>
+            <p className="mt-0.5 truncate text-xs font-semibold text-white">
+              {levelInfo.title}
+            </p>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-700">
+              <div
+                className="h-full rounded-full bg-purple-500 transition-all"
+                style={{ width: `${levelInfo.progressPct}%` }}
+              />
+            </div>
+          </div>
           <div className="rounded-xl bg-slate-800/80 p-3">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Edital Ativo
@@ -237,16 +274,24 @@ export function ConcursaApp() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+          {xpToast && (
+            <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-xl ring-1 ring-purple-400/50">
+              <Trophy className="h-4 w-4 text-amber-400" />
+              {xpToast}
+            </div>
+          )}
+
           {activeTab === "hoje" && (
             <TodayPomodoroView
               state={state}
               activeEdital={activeEdital}
-              onAddSession={(session) =>
+              onAddSession={(session) => {
                 setState((prev) => ({
                   ...prev,
                   studySessions: [session, ...prev.studySessions],
-                }))
-              }
+                }));
+                awardXP(40, "Sessão Pomodoro concluída");
+              }}
               onUpdateGoals={(dailyGoals) =>
                 setState((prev) => ({ ...prev, dailyGoals }))
               }
@@ -260,6 +305,46 @@ export function ConcursaApp() {
                 }))
               }
               onNavigate={selectTab}
+              onCompleteDailyChallenge={(xpReward) => {
+                setState((prev) => ({
+                  ...prev,
+                  dailyChallengeDoneDate: getTodayISO(),
+                }));
+                awardXP(xpReward, "Desafio Relâmpago do Dia");
+              }}
+            />
+          )}
+
+          {activeTab === "aula" && (
+            <AulaInterativaView
+              activeEdital={activeEdital}
+              aiConfig={state.aiConfig}
+              customLessons={state.customLessons}
+              completedLessonIds={state.completedLessonIds}
+              prefillTopic={lessonPrefill}
+              onClearPrefill={() => setLessonPrefill(null)}
+              onAddCustomLesson={(lesson) =>
+                setState((prev) => ({
+                  ...prev,
+                  customLessons: [lesson, ...prev.customLessons],
+                }))
+              }
+              onCompleteLesson={(lessonId, xpReward) => {
+                setState((prev) => ({
+                  ...prev,
+                  completedLessonIds: prev.completedLessonIds.includes(lessonId)
+                    ? prev.completedLessonIds
+                    : [...prev.completedLessonIds, lessonId],
+                }));
+                awardXP(xpReward, "Aula Interativa concluída");
+              }}
+              onCreateFlashcard={(card) => {
+                setState((prev) => ({
+                  ...prev,
+                  flashcards: [card, ...prev.flashcards],
+                }));
+                awardXP(10, "Flashcard SM-2 criado");
+              }}
             />
           )}
 
@@ -296,6 +381,16 @@ export function ConcursaApp() {
                   };
                 })
               }
+              onStudyTopic={(discipline, topic) => {
+                setLessonPrefill({ discipline, topic });
+                selectTab("aula");
+              }}
+              onAskTutorTopic={(discipline, topic) => {
+                setTutorPrefill(
+                  `Me explique de forma didática e com pegadinhas da banca (${activeEdital.bancaLabel}) o tópico "${topic}" da disciplina ${discipline}.`
+                );
+                selectTab("tutor");
+              }}
             />
           )}
 
@@ -333,12 +428,20 @@ export function ConcursaApp() {
                   customQuestions: [...questions, ...prev.customQuestions],
                 }))
               }
-              onSaveAttempt={(attempt) =>
+              onSaveAttempt={(attempt) => {
                 setState((prev) => ({
                   ...prev,
                   simuladoHistory: [attempt, ...prev.simuladoHistory],
-                }))
-              }
+                }));
+                awardXP(50 + attempt.correctCount * 5, "Simulado concluído");
+              }}
+              onCreateFlashcard={(card) => {
+                setState((prev) => ({
+                  ...prev,
+                  flashcards: [card, ...prev.flashcards],
+                }));
+                awardXP(10, "Questão salva como Flashcard SM-2");
+              }}
             />
           )}
 
@@ -347,6 +450,8 @@ export function ConcursaApp() {
               messages={state.tutorMessages}
               activeEdital={activeEdital}
               aiConfig={state.aiConfig}
+              prefillPrompt={tutorPrefill}
+              onClearPrefill={() => setTutorPrefill(null)}
               onUpdateMessages={(tutorMessages) =>
                 setState((prev) => ({ ...prev, tutorMessages }))
               }

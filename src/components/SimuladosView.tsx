@@ -12,12 +12,14 @@ import {
   Loader2,
   RotateCcw,
   ShieldAlert,
+  Layers,
 } from "lucide-react";
 import type {
   AIConfig,
   Edital,
   ExamBanca,
   ExamQuestion,
+  Flashcard,
   SimuladoAnswerRecord,
   SimuladoAttempt,
 } from "@/types";
@@ -33,6 +35,7 @@ interface SimuladosViewProps {
   aiConfig: AIConfig;
   onAddCustomQuestions: (questions: ExamQuestion[]) => void;
   onSaveAttempt: (attempt: SimuladoAttempt) => void;
+  onCreateFlashcard: (card: Flashcard) => void;
 }
 
 export function SimuladosView({
@@ -42,6 +45,7 @@ export function SimuladosView({
   aiConfig,
   onAddCustomQuestions,
   onSaveAttempt,
+  onCreateFlashcard,
 }: SimuladosViewProps) {
   const allQuestions = useMemo(
     () => [...customQuestions, ...BUILTIN_QUESTIONS],
@@ -66,6 +70,7 @@ export function SimuladosView({
   const [answers, setAnswers] = useState<Record<string, number | null>>({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [finishedAttempt, setFinishedAttempt] = useState<SimuladoAttempt | null>(null);
+  const [savedFlashcardIds, setSavedFlashcardIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!examQuestions || finishedAttempt) return;
@@ -405,11 +410,36 @@ Formato JSON estrito:
                 </div>
 
                 {finishedAttempt && (
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-700">
+                  <div className="mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-700">
                     <p className="font-bold text-slate-900">
                       Gabarito Comentado: {q.options[q.correctIndex]}
                     </p>
-                    <p className="mt-1">{q.explanation}</p>
+                    <p>{q.explanation}</p>
+                    <button
+                      disabled={Boolean(savedFlashcardIds[q.id])}
+                      onClick={() => {
+                        onCreateFlashcard({
+                          id: `fc-sim-${Date.now()}-${q.id}`,
+                          discipline: q.discipline,
+                          topic: q.topic || "Simulado",
+                          front: `[${q.banca.toUpperCase()}] ${q.statement}`,
+                          back: `Gabarito: ${q.options[q.correctIndex]}\n\n${q.explanation}`,
+                          repetitions: 0,
+                          interval: 1,
+                          easeFactor: 2.5,
+                          nextReviewDate: getTodayISO(),
+                          lapses: 0,
+                          createdAt: new Date().toISOString(),
+                        });
+                        setSavedFlashcardIds((prev) => ({ ...prev, [q.id]: true }));
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      {savedFlashcardIds[q.id]
+                        ? "Salvo nos Flashcards SM-2!"
+                        : "Transformar em Flashcard SM-2 (+10 XP)"}
+                    </button>
                   </div>
                 )}
               </div>

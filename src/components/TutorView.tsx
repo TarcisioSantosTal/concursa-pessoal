@@ -10,7 +10,7 @@ import {
   Loader2,
   Settings,
 } from "lucide-react";
-import type { AIConfig, Edital, TabId, TutorMessage } from "@/types";
+import type { AIConfig, Edital, TabId, TutorMessage, TutorMode } from "@/types";
 import { callAI } from "@/lib/ai-client";
 import { getActiveProviderLabel, hasAnyConfiguredProvider } from "@/lib/ai-providers";
 
@@ -18,9 +18,47 @@ interface TutorViewProps {
   messages: TutorMessage[];
   activeEdital: Edital;
   aiConfig: AIConfig;
+  prefillPrompt?: string | null;
+  onClearPrefill?: () => void;
   onUpdateMessages: (messages: TutorMessage[]) => void;
   onNavigate: (tab: TabId) => void;
 }
+
+const TUTOR_MODES: Array<{
+  id: TutorMode;
+  label: string;
+  desc: string;
+  instruction: string;
+}> = [
+  {
+    id: "didatico",
+    label: "Professor Didático",
+    desc: "Explica passo a passo com exemplos práticos",
+    instruction:
+      "Atue como professor didático: explique com clareza, exemplos práticos de prova e destaque exceções cobradas por Cebraspe e FGV.",
+  },
+  {
+    id: "socratico",
+    label: "Método Socrático",
+    desc: "Guia você com perguntas para raciocinar",
+    instruction:
+      "Atue no MODO SOCRÁTICO INTERATIVO: não entregue apenas um textão pronto. Explique o ponto central em 2-3 linhas e faça 1 pergunta guiada curta para o aluno responder e construir o raciocínio ativamente.",
+  },
+  {
+    id: "banca_oral",
+    label: "Banca Oral / Arguição",
+    desc: "Testa você como um examinador exigente",
+    instruction:
+      "Atue como examinador de PROVA ORAL de concurso: avalie a resposta do aluno com nota de 0 a 10, aponte o que faltou citar (lei/súmula) e já lance a próxima pergunta desafiadora.",
+  },
+  {
+    id: "mnemonico",
+    label: "Mnemônicos & Mapas",
+    desc: "Cria macetes, siglas e quadros comparativos",
+    instruction:
+      "Transforme o conteúdo em mnemônicos criativos, quadros comparativos curtos e resumos visuais fáceis de memorizar para revisão de véspera.",
+  },
+];
 
 const QUICK_PROMPTS = [
   "Monte um ciclo semanal de estudos focado no meu edital ativo",
@@ -33,13 +71,23 @@ export function TutorView({
   messages,
   activeEdital,
   aiConfig,
+  prefillPrompt,
+  onClearPrefill,
   onUpdateMessages,
   onNavigate,
 }: TutorViewProps) {
   const [input, setInput] = useState("");
+  const [mode, setMode] = useState<TutorMode>("didatico");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (prefillPrompt) {
+      setInput(prefillPrompt);
+      onClearPrefill?.();
+    }
+  }, [prefillPrompt, onClearPrefill]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -69,11 +117,12 @@ export function TutorView({
         .map((d) => d.name)
         .join(", ")}.`;
 
+      const activeModeObj = TUTOR_MODES.find((m) => m.id === mode) ?? TUTOR_MODES[0];
       const apiMessages = [
         {
           role: "system" as const,
           content: `Você é o Tutor IA 24h do Concursa Pessoal, mentor especialista em concursos públicos brasileiros (Cebraspe, FGV, área policial, fiscal, tribunais e administrativa).
-Seja didático, direto, atualizado com a legislação brasileira e destaque pegadinhas de banca quando relevante.
+${activeModeObj.instruction}
 ${editalContext}`,
         },
         ...nextHistory.slice(-12).map((m) => ({
@@ -154,6 +203,27 @@ ${editalContext}`,
             Limpar
           </button>
         </div>
+      </div>
+
+      {/* Pedagogical Teaching Mode Switcher */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 bg-slate-50/80 px-6 py-2.5">
+        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          Dinâmica de Ensino:
+        </span>
+        {TUTOR_MODES.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setMode(m.id)}
+            title={m.desc}
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+              mode === m.id
+                ? "bg-brand-600 text-white shadow-sm"
+                : "border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700"
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
       </div>
 
       {/* Messages Area */}

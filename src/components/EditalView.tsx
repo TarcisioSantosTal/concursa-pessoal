@@ -14,6 +14,8 @@ import {
   ChevronRight,
   Loader2,
   BookMarked,
+  Play,
+  Bot,
 } from "lucide-react";
 import type {
   AIConfig,
@@ -33,6 +35,8 @@ interface EditalViewProps {
   onUpdateEdital: (edital: Edital) => void;
   onAddEdital: (edital: Edital) => void;
   onDeleteEdital: (id: string) => void;
+  onStudyTopic: (discipline: string, topic: string) => void;
+  onAskTutorTopic: (discipline: string, topic: string) => void;
 }
 
 function calcTopicProgress(t: EditalTopic): number {
@@ -54,6 +58,8 @@ export function EditalView({
   onUpdateEdital,
   onAddEdital,
   onDeleteEdital,
+  onStudyTopic,
+  onAskTutorTopic,
 }: EditalViewProps) {
   const activeEdital = editais.find((e) => e.id === activeEditalId) ?? editais[0];
   const [search, setSearch] = useState("");
@@ -644,6 +650,7 @@ Retorne SOMENTE o JSON válido, sem markdown. Texto extraído do PDF:\n\n${parse
                         <th className="w-20 px-2 py-2.5 text-center">Rev. 1</th>
                         <th className="w-20 px-2 py-2.5 text-center">Rev. 2</th>
                         <th className="w-24 px-2 py-2.5 text-center">Questões</th>
+                        <th className="w-32 px-2 py-2.5 text-center">Ação Rápida</th>
                         <th className="w-12 px-2 py-2.5 text-center" />
                       </tr>
                     </thead>
@@ -684,6 +691,25 @@ Retorne SOMENTE o JSON válido, sem markdown. Texto extraído do PDF:\n\n${parse
                               </td>
                             )
                           )}
+                          <td className="px-2 py-3 text-center">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                onClick={() => onStudyTopic(disc.name, topic.title)}
+                                title="Abrir Aula Interativa deste tópico"
+                                className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-100"
+                              >
+                                <Play className="h-3 w-3" />
+                                Estudar
+                              </button>
+                              <button
+                                onClick={() => onAskTutorTopic(disc.name, topic.title)}
+                                title="Tirar dúvida deste tópico com o Tutor IA"
+                                className="rounded-lg bg-slate-100 p-1 text-slate-600 transition hover:bg-purple-100 hover:text-purple-700"
+                              >
+                                <Bot className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
                           <td className="px-2 py-3 text-center">
                             <button
                               onClick={() => handleDeleteTopic(disc.id, topic.id)}

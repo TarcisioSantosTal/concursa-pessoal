@@ -17,9 +17,14 @@ import {
   VolumeX,
   ArrowRight,
   Check,
+  Zap,
+  Trophy,
+  Sparkles,
 } from "lucide-react";
 import type { AppState, DailyGoal, Edital, StudySession, TabId } from "@/types";
 import { getTodayISO, isDueToday } from "@/lib/sm2";
+import { BUILTIN_QUESTIONS } from "@/data/questions";
+import { getLevelInfo } from "@/data/lessons";
 
 interface TodayPomodoroViewProps {
   state: AppState;
@@ -28,6 +33,7 @@ interface TodayPomodoroViewProps {
   onUpdateGoals: (goals: DailyGoal[]) => void;
   onToggleSound: () => void;
   onNavigate: (tab: TabId) => void;
+  onCompleteDailyChallenge: (xpReward: number) => void;
 }
 
 type TimerMode = "focus" | "short" | "long";
@@ -59,8 +65,16 @@ export function TodayPomodoroView({
   onUpdateGoals,
   onToggleSound,
   onNavigate,
+  onCompleteDailyChallenge,
 }: TodayPomodoroViewProps) {
   const today = getTodayISO();
+  const levelInfo = getLevelInfo(state.xp);
+  const dailyQuestion = useMemo(() => {
+    const daySeed = Number(today.replace(/-/g, "")) || 1;
+    return BUILTIN_QUESTIONS[daySeed % BUILTIN_QUESTIONS.length];
+  }, [today]);
+  const [challengePick, setChallengePick] = useState<number | null>(null);
+  const challengeAlreadyDone = state.dailyChallengeDoneDate === today;
   const [mode, setMode] = useState<TimerMode>("focus");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>(
     activeEdital.disciplines[0]?.name ?? "Geral"
@@ -250,6 +264,27 @@ export function TodayPomodoroView({
           </div>
 
           <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => onNavigate("aula")}
+              className="rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-left transition hover:bg-purple-100"
+            >
+              <div className="flex items-center gap-2 text-xs font-medium text-purple-800">
+                <Trophy className="h-3.5 w-3.5" />
+                Nível {levelInfo.level} • {levelInfo.title}
+              </div>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <span className="font-mono text-xl font-bold text-purple-950">
+                  {levelInfo.currentXp} XP
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-purple-200">
+                <div
+                  className="h-full rounded-full bg-purple-600 transition-all"
+                  style={{ width: `${levelInfo.progressPct}%` }}
+                />
+              </div>
+            </button>
+
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                 <Clock className="h-3.5 w-3.5 text-brand-600" />
@@ -442,8 +477,79 @@ export function TodayPomodoroView({
           )}
         </div>
 
-        {/* Right Column: Goals + Next Edital Topics */}
+        {/* Right Column: Desafio Relâmpago + Goals + Next Edital Topics */}
         <div className="space-y-6 lg:col-span-7">
+          {/* Desafio Relâmpago Interativo */}
+          <div className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-50/70 via-white to-purple-50/40 p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600 text-white">
+                  <Zap className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Desafio Relâmpago do Dia ({dailyQuestion.banca.toUpperCase()})
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    {dailyQuestion.discipline} • Quebre a inércia em 30 segundos (+30 XP)
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => onNavigate("aula")}
+                className="inline-flex items-center gap-1 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Aulas Interativas
+              </button>
+            </div>
+
+            <p className="mt-3 text-sm leading-relaxed text-slate-800">
+              {dailyQuestion.statement}
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {dailyQuestion.options.map((opt, idx) => {
+                const answered = challengePick !== null;
+                const isCorrect = idx === dailyQuestion.correctIndex;
+                const isSelected = challengePick === idx;
+                let cls =
+                  "border-slate-200 bg-white text-slate-800 hover:border-brand-400 hover:bg-brand-50";
+                if (answered) {
+                  if (isCorrect) cls = "border-emerald-400 bg-emerald-50 font-bold text-emerald-900";
+                  else if (isSelected) cls = "border-rose-400 bg-rose-50 text-rose-900";
+                  else cls = "border-slate-100 bg-slate-50 text-slate-400";
+                }
+                return (
+                  <button
+                    key={idx}
+                    disabled={answered}
+                    onClick={() => {
+                      setChallengePick(idx);
+                      if (!challengeAlreadyDone) {
+                        onCompleteDailyChallenge(isCorrect ? 30 : 15);
+                      }
+                    }}
+                    className={`rounded-xl border px-3.5 py-2 text-left text-xs font-semibold transition ${cls}`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            {challengePick !== null && (
+              <div className="mt-3 rounded-xl border border-slate-200 bg-white/90 p-3 text-xs leading-relaxed text-slate-700">
+                <span className="font-bold text-slate-900">
+                  {challengePick === dailyQuestion.correctIndex
+                    ? "Na mosca! (+30 XP) "
+                    : "Quase! (+15 XP pelo treino) "}
+                </span>
+                {dailyQuestion.explanation}
+              </div>
+            )}
+          </div>
+
           {/* Metas de Hoje */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
