@@ -16,6 +16,7 @@ import {
   HardDrive,
   Sparkles,
   Trophy,
+  FolderOpen,
 } from "lucide-react";
 import type {
   AppState,
@@ -32,6 +33,7 @@ import { getActiveProviderLabel, hasAnyConfiguredProvider } from "@/lib/ai-provi
 import { getLevelInfo } from "@/data/lessons";
 import { TodayPomodoroView } from "@/components/TodayPomodoroView";
 import { AulaInterativaView } from "@/components/AulaInterativaView";
+import { BibliotecaView } from "@/components/BibliotecaView";
 import { EditalView } from "@/components/EditalView";
 import { ResumosView } from "@/components/ResumosView";
 import { FlashcardsView } from "@/components/FlashcardsView";
@@ -47,6 +49,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: "hoje", label: "Hoje + Pomodoro", icon: Timer },
   { id: "aula", label: "Aulas Interativas", icon: Sparkles },
+  { id: "biblioteca", label: "Biblioteca Local", icon: FolderOpen },
   { id: "edital", label: "Edital Verticalizado", icon: ListChecks },
   { id: "resumos", label: "Resumos", icon: BookOpen },
   { id: "flashcards", label: "Flashcards SM-2", icon: Layers },
@@ -345,6 +348,59 @@ export function ConcursaApp() {
                 }));
                 awardXP(10, "Flashcard SM-2 criado");
               }}
+            />
+          )}
+
+          {activeTab === "biblioteca" && (
+            <BibliotecaView
+              libraryPath={state.libraryPath}
+              studiedFiles={state.studiedLibraryFiles}
+              activeEdital={activeEdital}
+              aiConfig={state.aiConfig}
+              onChangeLibraryPath={(libraryPath) =>
+                setState((prev) => ({ ...prev, libraryPath }))
+              }
+              onToggleStudiedFile={(relPath) => {
+                const already = state.studiedLibraryFiles.includes(relPath);
+                setState((prev) => ({
+                  ...prev,
+                  studiedLibraryFiles: already
+                    ? prev.studiedLibraryFiles.filter((p) => p !== relPath)
+                    : [...prev.studiedLibraryFiles, relPath],
+                }));
+                if (!already) {
+                  awardXP(20, "Material da Biblioteca concluído");
+                }
+              }}
+              onAddSummary={(note) => {
+                setState((prev) => ({
+                  ...prev,
+                  summaries: [note, ...prev.summaries],
+                }));
+                awardXP(20, "Resumo criado da Biblioteca");
+              }}
+              onAddFlashcards={(cards) => {
+                setState((prev) => ({
+                  ...prev,
+                  flashcards: [...cards, ...prev.flashcards],
+                }));
+                awardXP(25, `${cards.length} Flashcards SM-2 criados da Biblioteca`);
+              }}
+              onAddQuestions={(questions) => {
+                setState((prev) => ({
+                  ...prev,
+                  customQuestions: [...questions, ...prev.customQuestions],
+                }));
+                awardXP(25, `${questions.length} Questões geradas da Biblioteca`);
+              }}
+              onAddInteractiveLesson={(lesson) => {
+                setState((prev) => ({
+                  ...prev,
+                  customLessons: [lesson, ...prev.customLessons],
+                }));
+                awardXP(30, "Aula Interativa criada da Biblioteca");
+              }}
+              onNavigate={selectTab}
             />
           )}
 

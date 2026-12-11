@@ -1,6 +1,7 @@
 export type TabId =
   | "hoje"
   | "aula"
+  | "biblioteca"
   | "edital"
   | "resumos"
   | "flashcards"
@@ -8,6 +9,16 @@ export type TabId =
   | "tutor"
   | "desempenho"
   | "configuracoes";
+
+export interface LibraryFileItem {
+  relativePath: string;
+  name: string;
+  extension: string;
+  kind: "pdf" | "video" | "text" | "other";
+  sizeBytes: number;
+  collection: string;
+  discipline: string;
+}
 
 export type TutorMode = "didatico" | "socratico" | "banca_oral" | "mnemonico";
 
@@ -217,4 +228,6 @@ export interface AppState {
   completedLessonIds: string[];
   customLessons: InteractiveLesson[];
   dailyChallengeDoneDate?: string;
+  libraryPath: string;
+  studiedLibraryFiles: string[];
 }

@@ -78,6 +78,8 @@ export function createDefaultState(): AppState {
     completedLessonIds: [],
     customLessons: [],
     dailyChallengeDoneDate: undefined,
+    libraryPath: "D:\\Concurseiro",
+    studiedLibraryFiles: [],
   };
 }
 
@@ -137,6 +139,13 @@ export function loadAppState(): AppState {
         ? parsed.customLessons
         : [],
       dailyChallengeDoneDate: parsed.dailyChallengeDoneDate,
+      libraryPath:
+        typeof parsed.libraryPath === "string" && parsed.libraryPath.trim()
+          ? parsed.libraryPath
+          : "D:\\Concurseiro",
+      studiedLibraryFiles: Array.isArray(parsed.studiedLibraryFiles)
+        ? parsed.studiedLibraryFiles
+        : [],
     };
 
     if (!merged.editais.some((e) => e.id === merged.activeEditalId)) {
